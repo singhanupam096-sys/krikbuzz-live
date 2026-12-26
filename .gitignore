@@ -1,0 +1,26 @@
+# Dependencies
+**/node_modules/
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+!.env.example
+
+# Build output
+**/dist/
+**/.next/
+**/out/
+**/build/
+**/coverage/
+
+# Deployment
+**/.vercel/
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+.DS_Store
+*.pem
+
+# TypeScript
+*.tsbuildinfo

@@ -2,6 +2,11 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+const WS_URL =
+  process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:5000";
 interface Ball {
   id: string;
   seq: number;
@@ -179,7 +184,7 @@ const [asking, setAsking] = useState(false);
     async function connectMatch() {
       try {
         const matchResponse = await fetch(
-          "http://localhost:5000/api/matches"
+          API_URL + "/api/matches"
         );
 
         if (!matchResponse.ok) {
@@ -200,7 +205,7 @@ const [asking, setAsking] = useState(false);
         setMatch(demoMatch);
 
         const ballResponse = await fetch(
-          "http://localhost:5000/api/matches/demo/balls?since=0"
+          API_URL + "/api/matches/demo/balls?since=0"
         );
 
         if (!ballResponse.ok) {
@@ -218,7 +223,7 @@ const [asking, setAsking] = useState(false);
           : 0;
 
         socket = new WebSocket(
-          `ws://localhost:5000/ws?matchId=demo&since=${lastSeq}`
+          `${WS_URL}/ws?matchId=demo&since=${lastSeq}`
         );
 
         socket.onmessage = (event) => {
@@ -326,7 +331,7 @@ useEffect(() => {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/matches/demo/commentary",
+       API_URL + "/api/matches/demo/commentary",
         {
           headers: {
             Authorization: `Bearer ${savedToken}`,
@@ -367,7 +372,7 @@ useEffect(() => {
       setSummaryLoading(true);
 
       const response = await fetch(
-        "http://localhost:5000/api/matches/demo/innings-summary",
+        API_URL + "/api/matches/demo/innings-summary",
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -415,8 +420,8 @@ useEffect(() => {
 
     async function fetchLeaderboard() {
       try {
-        const response = await fetch(
-          "http://localhost:5000/api/matches/demo/leaderboard"
+        const response = await fetch(API_URL + "/api/matches/demo/leaderboard"
+          
         );
 
         if (!response.ok) {
@@ -453,7 +458,7 @@ useEffect(() => {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/auth/login",
+        API_URL + "/api/auth/login",
         {
           method: "POST",
           headers: {
@@ -486,7 +491,7 @@ useEffect(() => {
 
   try {
     const response = await fetch(
-      "http://localhost:5000/api/auth/signup",
+      API_URL + "/api/auth/signup",
       {
         method: "POST",
         headers: {
@@ -545,7 +550,7 @@ useEffect(() => {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/matches/demo/predictions",
+        API_URL + "/api/matches/demo/predictions",
         {
           method: "POST",
           headers: {
@@ -599,7 +604,7 @@ useEffect(() => {
 
   try {
     const response = await fetch(
-      "http://localhost:5000/api/matches/demo/ask",
+      API_URL + "/api/matches/demo/ask",
       {
         method: "POST",
         headers: {

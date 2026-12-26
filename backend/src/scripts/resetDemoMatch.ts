@@ -24,17 +24,15 @@ async function main() {
 
     prisma.match.update({
       where: { id: "demo" },
-      data: { status: "LIVE" },
+      data: { status: "UPCOMING" },
     }),
   ]);
 
-  console.log("Demo match reset successfully!");
-  console.log("All old balls deleted.");
-  console.log("All old AI commentary deleted.");
-  console.log("All old innings summaries deleted.");
-  console.log("All old predictions deleted.");
-  console.log("Users and authentication data are untouched.");
-  console.log("Chat history is untouched.");
+  console.log("Demo match prepared for evaluation!");
+  console.log("Match status: UPCOMING");
+  console.log("Score: 0/0");
+  console.log("Old balls, commentary, summaries and predictions deleted.");
+  console.log("Users, authentication and chat history are untouched.");
 }
 
 main()

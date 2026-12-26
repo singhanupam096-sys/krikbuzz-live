@@ -187,9 +187,18 @@ void generateAICommentary(ball);
   }
 }
 
+let simulatorInterval: ReturnType<typeof setInterval> | null = null;
+
 export function startSimulator() {
+  if (simulatorInterval) {
+    console.log("Simulator is already running.");
+    return;
+  }
+
   console.log("T20 cricket simulator started!");
 
-  generateBall();
-  setInterval(generateBall, INTERVAL);
+  void generateBall();
+  simulatorInterval = setInterval(() => {
+    void generateBall();
+  }, INTERVAL);
 }

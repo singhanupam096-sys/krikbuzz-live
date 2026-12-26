@@ -6,22 +6,18 @@ const prisma = new PrismaClient();
 
 async function main() {
   const match = await prisma.match.upsert({
-    where: {
-      id: "demo",
-    },
-    update: {
-      status: "LIVE",
-    },
+    where: { id: "demo" },
+    update: { status: "UPCOMING" },
     create: {
       id: "demo",
       title: "India vs Australia",
       teamA: "India",
       teamB: "Australia",
-      status: "LIVE",
+      status: "UPCOMING",
     },
   });
 
-  console.log("Demo match created successfully!");
+  console.log("Demo match prepared successfully!");
   console.log(match);
 }
 

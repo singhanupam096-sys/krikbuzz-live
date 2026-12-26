@@ -1,23 +1,41 @@
 
 import { Router } from "express";
 import { PrismaClient } from "@prisma/client";
+import { startSimulator } from "../services/simulator";
 
 const router = Router();
 const prisma = new PrismaClient();
 
-// Get all matches
+// Get all matches and start the demo match on its first visit
 router.get("/", async (_req, res) => {
   try {
+    const started = await prisma.match.updateMany({
+      where: {
+        id: "demo",
+        status: "UPCOMING",
+      },
+      data: {
+        status: "LIVE",
+      },
+    });
+
+    if (started.count > 0) {
+      console.log("First visitor detected. Starting demo match.");
+      startSimulator();
+    }
+
     const matches = await prisma.match.findMany({
       orderBy: {
         createdAt: "desc",
       },
     });
 
-    res.json(matches);
+    return res.json(matches);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Unable to fetch matches" });
+    return res.status(500).json({
+      message: "Unable to fetch matches",
+    });
   }
 });
 
@@ -57,7 +75,6 @@ router.get("/:id/balls", async (req, res) => {
 
     return res.json(balls);
   } catch (error) {
-    console.error(error);
     return res.status(500).json({
       message: "Unable to fetch balls",
     });

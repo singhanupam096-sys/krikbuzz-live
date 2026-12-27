@@ -237,7 +237,19 @@ export function startSimulator() {
 
   console.log("T20 cricket simulator started!");
 
-  void generateBall();
+  void (async () => {
+    const match = await prisma.match.findUnique({
+      where: { id: MATCH_ID },
+    });
+
+    if (match?.status === "COMPLETED") {
+      console.log("Found completed match. Scheduling fresh match.");
+      scheduleMatchRestart();
+    }
+
+    await generateBall();
+  })();
+
   simulatorInterval = setInterval(() => {
     void generateBall();
   }, INTERVAL);

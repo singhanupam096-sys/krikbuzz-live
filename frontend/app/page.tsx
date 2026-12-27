@@ -142,6 +142,19 @@ const [asking, setAsking] = useState(false);
 
   const target = india.runs + 1;
   const runsRequired = Math.max(0, target - australia.runs);
+  const matchResult = (() => {
+  if (match?.status !== "COMPLETED") return "";
+
+  if (india.runs === australia.runs) {
+    return "Match tied!";
+  }
+
+  if (india.runs > australia.runs) {
+    return `${match.teamA} won by ${india.runs - australia.runs} runs!`;
+  }
+
+  return `${match.teamB} won by ${10 - australia.wickets} wickets!`;
+})();
 
   const currentOver =
     currentInningsBalls.length > 0
@@ -757,33 +770,57 @@ function handleVoiceToggle() {
           KRIKBUZZ LIVE
         </h1>
 
-        <span
-          className={`text-sm ${
-            match.status === "LIVE"
-              ? "text-green-400"
-              : "text-red-400"
-          }`}
-        >
-          ● {match.status}
-        </span>
+       <span
+  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold tracking-wider ${
+    match.status === "LIVE"
+      ? "border border-green-500/30 bg-green-500/10 text-green-400"
+      : match.status === "COMPLETED"
+      ? "border border-yellow-500/30 bg-yellow-500/10 text-yellow-400"
+      : "border border-blue-500/30 bg-blue-500/10 text-blue-400"
+  }`}
+>
+  <span
+    className={`h-2 w-2 rounded-full ${
+      match.status === "LIVE"
+        ? "animate-pulse bg-green-400"
+        : match.status === "COMPLETED"
+        ? "bg-yellow-400"
+        : "bg-blue-400"
+    }`}
+  />
+  {match.status}
+</span>
       </nav>
 
       <section className="max-w-5xl mx-auto p-5">
-        <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800">
+       <div className="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 p-6 shadow-2xl shadow-blue-950/30">
           <p className="text-slate-400 text-sm mb-5">
             {match.title}
           </p>
+          {matchResult && (
+  <div className="mb-6 rounded-xl border border-yellow-400/30 bg-gradient-to-r from-yellow-500/20 via-amber-500/10 to-transparent p-5 text-center">
+    <p className="text-xs font-semibold uppercase tracking-[0.25em] text-yellow-400">
+      Match Finished
+    </p>
+    <h2 className="mt-2 text-2xl font-extrabold text-white sm:text-3xl">
+      🏆 {matchResult}
+    </h2>
+  </div>
+)}
 
           <div className="grid grid-cols-2 gap-5">
             <div>
-              <h2 className="text-xl font-semibold">
-                {match.teamA}
-              </h2>
-
-              <p className="text-4xl font-bold mt-3">
-                {india.runs}/{india.wickets}
-              </p>
-
+             <div className="flex items-center gap-3">
+  <img
+    src="https://flagcdn.com/w80/in.png"
+    alt="India flag"
+    className="h-7 w-10 rounded object-cover shadow"
+  />
+  <h2 className="text-xl font-semibold">{match.teamA}</h2>
+</div>
+             <p className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+  {india.runs}/{india.wickets}
+</p>
               <p className="text-slate-400 mt-2">
                 {india.overs} Overs
               </p>
@@ -794,15 +831,20 @@ function handleVoiceToggle() {
             </div>
 
             <div className="text-right">
-              <h2 className="text-xl font-semibold">
-                {match.teamB}
-              </h2>
+             <div className="flex items-center justify-end gap-3">
+  <h2 className="text-xl font-semibold">{match.teamB}</h2>
+  <img
+    src="https://flagcdn.com/w80/au.png"
+    alt="Australia flag"
+    className="h-7 w-10 rounded object-cover shadow"
+  />
+</div>
 
               {secondInningsBalls.length > 0 ? (
                 <>
-                  <p className="text-4xl font-bold mt-3">
-                    {australia.runs}/{australia.wickets}
-                  </p>
+                <p className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+  {australia.runs}/{australia.wickets}
+</p>
 
                   <p className="text-slate-400 mt-2">
                     {australia.overs} Overs
@@ -834,7 +876,7 @@ function handleVoiceToggle() {
             </div>
 
             {currentInnings === 2 && (
-              <div className="mt-4 rounded-xl bg-slate-800 p-4">
+              <div className="mt-4 rounded-xl border border-blue-400/20 bg-gradient-to-r from-blue-950 via-slate-800 to-slate-900 p-5 shadow-lg">
                 <p className="text-sm text-slate-400">
                   Target: {target} runs
                 </p>
@@ -880,25 +922,31 @@ function handleVoiceToggle() {
           </p>
 
           <div className="flex flex-wrap gap-3">
-            {recentBalls
-              .filter((ball) => ball.innings === currentInnings)
-              .map((ball) => (
-                <div
-                  key={ball.id}
-                  title={`Over ${ball.overNumber + 1}.${ball.deliveryInOver}`}
-                  className={`w-12 h-12 rounded-full flex items-center justify-center font-bold ${
-                    ball.isWicket
-                      ? "bg-red-600"
-                      : ball.runs === 4
-                      ? "bg-blue-600"
-                      : ball.runs === 6
-                      ? "bg-purple-600"
-                      : "bg-slate-700"
-                  }`}
-                >
-                  {ball.isWicket ? "W" : ball.runs}
-                </div>
-              ))}
+           {recentBalls
+  .filter((ball) => ball.innings === currentInnings)
+  .map((ball) => (
+    <div key={ball.id} className="flex flex-col items-center gap-1">
+      <div
+        title={`Over ${ball.overNumber + 1}.${ball.deliveryInOver}`}
+        className={`w-12 h-12 rounded-full flex items-center justify-center font-extrabold text-lg shadow-lg transition-transform hover:scale-110 ${
+          ball.isWicket
+            ? "bg-gradient-to-br from-red-500 to-red-800 text-white shadow-red-900/40"
+            : ball.runs === 4
+            ? "bg-gradient-to-br from-emerald-400 to-green-700 text-white shadow-green-900/40"
+            : ball.runs === 6
+            ? "bg-gradient-to-br from-yellow-300 to-amber-600 text-black shadow-amber-900/40"
+            : ball.runs === 0
+            ? "bg-slate-700 text-slate-200"
+            : "bg-gradient-to-br from-blue-500 to-blue-800 text-white"
+        }`}
+      >
+        {ball.isWicket ? "W" : ball.runs}
+      </div>
+      <span className="text-xs text-slate-400">
+        {ball.overNumber + 1}.{ball.deliveryInOver}
+      </span>
+    </div>
+  ))}
           </div>
 
           {currentInningsBalls.length === 0 && (

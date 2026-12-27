@@ -1027,7 +1027,7 @@ function handleVoiceToggle() {
         {ball.isWicket ? "W" : ball.runs}
       </div>
       <span className="text-xs text-slate-400">
-        {ball.overNumber + 1}.{ball.deliveryInOver}
+       {ball.overNumber}.{ball.deliveryInOver}
       </span>
     </div>
   ))}

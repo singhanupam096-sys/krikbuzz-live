@@ -142,6 +142,58 @@ const [asking, setAsking] = useState(false);
 
   const target = india.runs + 1;
   const runsRequired = Math.max(0, target - australia.runs);
+  const getWinProbability = (
+  runs: number,
+  wickets: number,
+  legalBalls: number
+) => {
+  const remainingRuns = Math.max(0, target - runs);
+  const remainingBalls = Math.max(0, 120 - legalBalls);
+  const oversRemaining = remainingBalls / 6;
+
+  if (remainingRuns === 0) return 100;
+  if (wickets >= 10 || remainingBalls === 0) return 0;
+
+  const requiredRate =
+    oversRemaining > 0 ? remainingRuns / oversRemaining : 99;
+
+  const currentRate =
+    legalBalls > 0 ? (runs / legalBalls) * 6 : 0;
+
+  const estimate =
+    50 + (currentRate - requiredRate) * 7 - wickets * 3;
+
+  return Math.max(3, Math.min(97, Math.round(estimate)));
+};
+
+const winProbabilityHistory = secondInningsBalls.reduce<{
+  runs: number;
+  wickets: number;
+  legalBalls: number;
+  probabilities: number[];
+}>(
+  (state, ball) => {
+    state.runs += ball.runs;
+    state.wickets += ball.isWicket ? 1 : 0;
+    state.legalBalls += ball.isLegal ? 1 : 0;
+
+    state.probabilities.push(
+      getWinProbability(
+        state.runs,
+        state.wickets,
+        state.legalBalls
+      )
+    );
+
+    return state;
+  },
+  { runs: 0, wickets: 0, legalBalls: 0, probabilities: [50] }
+);
+
+const currentWinProbability =
+  winProbabilityHistory.probabilities[
+    winProbabilityHistory.probabilities.length - 1
+  ];
   const matchResult = (() => {
   if (match?.status !== "COMPLETED") return "";
 
@@ -176,6 +228,19 @@ const [asking, setAsking] = useState(false);
     nextOver < 20;
 
   const recentBalls = balls.slice(-12).reverse();
+  const overTimeline = Object.values(
+  currentInningsBalls.reduce<Record<number, Ball[]>>(
+    (groups, ball) => {
+      if (!groups[ball.overNumber]) {
+        groups[ball.overNumber] = [];
+      }
+
+      groups[ball.overNumber].push(ball);
+      return groups;
+    },
+    {}
+  )
+).sort((a, b) => a[0].overNumber - b[0].overNumber);
 
   const latestCommentaries = [...commentaries]
     .filter((item) => item.innings === currentInnings)
@@ -765,35 +830,53 @@ function handleVoiceToggle() {
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">
-      <nav className="border-b border-slate-800 px-6 py-5 flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-green-400">
-          KRIKBUZZ LIVE
-        </h1>
+      <nav className="sticky top-0 z-50 border-b border-slate-800 bg-slate-950/95 px-4 py-3 shadow-xl backdrop-blur-lg sm:px-6">
+  <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+    <a href="#" className="shrink-0 text-xl font-extrabold tracking-tight text-green-400 sm:text-2xl">
+      KRIKBUZZ <span className="text-white">LIVE</span>
+    </a>
 
-       <span
-  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold tracking-wider ${
-    match.status === "LIVE"
-      ? "border border-green-500/30 bg-green-500/10 text-green-400"
-      : match.status === "COMPLETED"
-      ? "border border-yellow-500/30 bg-yellow-500/10 text-yellow-400"
-      : "border border-blue-500/30 bg-blue-500/10 text-blue-400"
-  }`}
->
-  <span
-    className={`h-2 w-2 rounded-full ${
-      match.status === "LIVE"
-        ? "animate-pulse bg-green-400"
-        : match.status === "COMPLETED"
-        ? "bg-yellow-400"
-        : "bg-blue-400"
-    }`}
-  />
-  {match.status}
-</span>
-      </nav>
+    <div className="hidden items-center gap-5 text-sm font-semibold text-slate-300 md:flex">
+      <a href="#match" className="transition hover:text-green-400">Match</a>
+      <a href="#predictions" className="transition hover:text-green-400">Predictions</a>
+      <a href="#commentary" className="transition hover:text-green-400">Commentary</a>
+      <a href="#leaderboard" className="transition hover:text-green-400">Leaderboard</a>
+      <a href="/chat" className="transition hover:text-green-400">Fan Chat</a>
+    </div>
 
-      <section className="max-w-5xl mx-auto p-5">
-       <div className="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 p-6 shadow-2xl shadow-blue-950/30">
+    <span
+      className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-xs font-bold ${
+        match.status === "LIVE"
+          ? "border border-green-500/30 bg-green-500/10 text-green-400"
+          : match.status === "COMPLETED"
+          ? "border border-yellow-500/30 bg-yellow-500/10 text-yellow-400"
+          : "border border-blue-500/30 bg-blue-500/10 text-blue-400"
+      }`}
+    >
+      <span
+        className={`h-2 w-2 rounded-full ${
+          match.status === "LIVE"
+            ? "animate-pulse bg-green-400"
+            : match.status === "COMPLETED"
+            ? "bg-yellow-400"
+            : "bg-blue-400"
+        }`}
+      />
+      {match.status}
+    </span>
+  </div>
+
+  <div className="mt-3 flex gap-5 overflow-x-auto whitespace-nowrap pb-1 text-xs font-semibold text-slate-300 md:hidden">
+    <a href="#match" className="hover:text-green-400">Match</a>
+    <a href="#predictions" className="hover:text-green-400">Predictions</a>
+    <a href="#commentary" className="hover:text-green-400">Commentary</a>
+    <a href="#leaderboard" className="hover:text-green-400">Leaderboard</a>
+    <a href="/chat" className="hover:text-green-400">Fan Chat</a>
+  </div>
+</nav>
+
+      <section id="match" className="mx-auto max-w-5xl scroll-mt-24 px-3 py-4 sm:p-5">
+       <div className="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 p-4 shadow-2xl shadow-blue-950/30 sm:p-6">
           <p className="text-slate-400 text-sm mb-5">
             {match.title}
           </p>
@@ -808,7 +891,7 @@ function handleVoiceToggle() {
   </div>
 )}
 
-          <div className="grid grid-cols-2 gap-5">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5">
             <div>
              <div className="flex items-center gap-3">
   <img
@@ -863,7 +946,8 @@ function handleVoiceToggle() {
           </div>
 
           <div className="mt-8 border-t border-slate-700 pt-5">
-            <div className="flex justify-between items-center">
+           <div className="flex flex-wrap items-center justify-between gap-2">
+            
               <p className="text-green-400 font-semibold">
                 {currentInnings === 1
                   ? `${match.teamA} batting`
@@ -889,7 +973,7 @@ function handleVoiceToggle() {
               </div>
             )}
 
-            <div className="grid grid-cols-3 gap-4 mt-5">
+            <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-4">
               <div>
                 <p className="text-slate-400 text-xs">Current Run Rate</p>
                 <p className="text-xl font-bold">
@@ -912,7 +996,7 @@ function handleVoiceToggle() {
           </div>
         </div>
 
-        <div className="bg-slate-900 rounded-2xl p-6 mt-6 border border-slate-800">
+        <div className="mt-5 rounded-2xl border border-slate-800 bg-slate-900 p-3 sm:mt-6 sm:p-6">
           <h2 className="text-xl font-bold mb-5">
             Ball by Ball
           </h2>
@@ -921,7 +1005,7 @@ function handleVoiceToggle() {
             Latest deliveries · Innings {currentInnings}
           </p>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap justify-center gap-2 sm:justify-start sm:gap-3">
            {recentBalls
   .filter((ball) => ball.innings === currentInnings)
   .map((ball) => (
@@ -929,16 +1013,16 @@ function handleVoiceToggle() {
       <div
         title={`Over ${ball.overNumber + 1}.${ball.deliveryInOver}`}
         className={`w-12 h-12 rounded-full flex items-center justify-center font-extrabold text-lg shadow-lg transition-transform hover:scale-110 ${
-          ball.isWicket
-            ? "bg-gradient-to-br from-red-500 to-red-800 text-white shadow-red-900/40"
-            : ball.runs === 4
-            ? "bg-gradient-to-br from-emerald-400 to-green-700 text-white shadow-green-900/40"
-            : ball.runs === 6
-            ? "bg-gradient-to-br from-yellow-300 to-amber-600 text-black shadow-amber-900/40"
-            : ball.runs === 0
-            ? "bg-slate-700 text-slate-200"
-            : "bg-gradient-to-br from-blue-500 to-blue-800 text-white"
-        }`}
+  ball.isWicket
+    ? "animate-bounce ring-4 ring-red-500/30 bg-gradient-to-br from-red-500 to-red-800 text-white shadow-red-900/40"
+    : ball.runs === 4
+    ? "animate-pulse ring-4 ring-green-400/30 bg-gradient-to-br from-emerald-400 to-green-700 text-white shadow-green-900/40"
+    : ball.runs === 6
+    ? "animate-bounce ring-4 ring-yellow-400/40 bg-gradient-to-br from-yellow-300 to-amber-600 text-black shadow-amber-900/40"
+    : ball.runs === 0
+    ? "bg-slate-700 text-slate-200"
+    : "bg-gradient-to-br from-blue-500 to-blue-800 text-white"
+}`}
       >
         {ball.isWicket ? "W" : ball.runs}
       </div>
@@ -955,7 +1039,189 @@ function handleVoiceToggle() {
         </div>
 
         {/* AI MATCH COMMENTARY SECTION */}
-        <div className="bg-slate-900 rounded-2xl p-6 mt-6 border border-green-800">
+        <div className="mt-5 rounded-2xl border border-blue-500/20 bg-gradient-to-br from-slate-900 to-blue-950 p-3 shadow-xl sm:mt-6 sm:p-5">
+  <div className="flex items-center justify-between gap-3">
+    <div>
+      <h2 className="text-xl font-bold text-white">
+        Live Win Probability
+      </h2>
+      <p className="mt-1 text-xs text-slate-400">
+        Estimated match prediction
+      </p>
+    </div>
+    <span className="rounded-full bg-green-500/10 px-3 py-1 text-xs font-bold text-green-400">
+      ● LIVE
+    </span>
+  </div>
+
+  {currentInnings === 2 ? (
+    <>
+      <div className="mt-5 flex items-end justify-between">
+        <div>
+          <p className="text-sm text-slate-400">{match?.teamB}</p>
+          <p className="mt-1 text-4xl font-extrabold text-green-400">
+            {currentWinProbability}%
+          </p>
+        </div>
+        <p className="text-sm font-semibold text-slate-300">
+          {100 - currentWinProbability}% {match?.teamA}
+        </p>
+      </div>
+
+      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4">
+        <div
+          className="rounded-full bg-gradient-to-r from-green-500 to-emerald-300 transition-all duration-700"
+          style={{ width: `${currentWinProbability}%` }}
+        />
+        <div
+          className="bg-gradient-to-r from-blue-500 to-blue-400 transition-all duration-700"
+          style={{ width: `${100 - currentWinProbability}%` }}
+        />
+      </div>
+
+      <div className="mt-5">
+        <div className="mb-2 flex justify-between text-xs text-slate-400">
+          <span>Probability trend</span>
+          <span>Ball by ball</span>
+        </div>
+
+        <svg
+          viewBox="0 0 600 150"
+          className="h-36 w-full"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id="probabilityFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#22c55e" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+
+          {[25, 50, 75].map((value) => (
+            <line
+              key={value}
+              x1="0"
+              x2="600"
+              y1={150 - value * 1.5}
+              y2={150 - value * 1.5}
+              stroke="#475569"
+              strokeDasharray="5 5"
+            />
+          ))}
+
+          <polygon
+            points={`0,150 ${winProbabilityHistory.probabilities
+              .map((value, index, array) => {
+                const x =
+                  array.length > 1
+                    ? (index / (array.length - 1)) * 600
+                    : 600;
+                return `${x},${150 - value * 1.5}`;
+              })
+              .join(" ")} 600,150`}
+            fill="url(#probabilityFill)"
+          />
+
+          <polyline
+            points={winProbabilityHistory.probabilities
+              .map((value, index, array) => {
+                const x =
+                  array.length > 1
+                    ? (index / (array.length - 1)) * 600
+                    : 600;
+                return `${x},${150 - value * 1.5}`;
+              })
+              .join(" ")}
+            fill="none"
+            stroke="#4ade80"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        <div className="flex justify-between text-xs text-slate-500">
+          <span>Start of chase</span>
+          <span>Current position</span>
+        </div>
+      </div>
+    </>
+  ) : (
+    <p className="mt-5 text-sm text-slate-400">
+      Win probability graph will appear when the second innings begins.
+    </p>
+  )}
+</div>
+
+<div className="mt-6 rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-xl">
+  <div className="mb-5">
+    <h2 className="text-xl font-bold text-white">
+      Over-by-Over Timeline
+    </h2>
+    <p className="mt-1 text-sm text-slate-400">
+      Innings {currentInnings} · Runs and wickets in each over
+    </p>
+  </div>
+
+  {overTimeline.length === 0 ? (
+    <p className="text-sm text-slate-400">
+      The timeline will appear when the first ball is bowled.
+    </p>
+  ) : (
+    <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-800">
+      {overTimeline.map((overBalls) => {
+        const overRuns = overBalls.reduce(
+          (sum, ball) => sum + ball.runs,
+          0
+        );
+
+        const overWickets = overBalls.filter(
+          (ball) => ball.isWicket
+        ).length;
+
+        return (
+          <div
+            key={overBalls[0].overNumber}
+className="min-w-[150px] snap-start rounded-xl border border-slate-700 bg-slate-800 p-3 sm:min-w-40 sm:p-4"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold text-slate-300">
+                Over {overBalls[0].overNumber + 1}
+              </span>
+              <span className="text-lg font-extrabold text-green-400">
+                {overRuns} runs
+              </span>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {overBalls.map((ball) => (
+                <span
+                  key={ball.id}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
+                    ball.isWicket
+                      ? "bg-red-600 text-white"
+                      : ball.runs === 6
+                      ? "bg-yellow-400 text-black"
+                      : ball.runs === 4
+                      ? "bg-green-600 text-white"
+                      : "bg-slate-700 text-slate-200"
+                  }`}
+                >
+                  {ball.isWicket ? "W" : ball.runs}
+                </span>
+              ))}
+            </div>
+
+            <p className="mt-3 text-xs text-slate-400">
+              {overWickets} wicket{overWickets !== 1 ? "s" : ""}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  )}
+</div>
+       <div id="commentary" className="scroll-mt-24 bg-slate-900 rounded-2xl p-6 mt-6 border border-green-800">
           <div className="flex justify-between items-center mb-5">
             <div>
               <h2 className="text-xl font-bold text-green-400">
@@ -1119,7 +1385,7 @@ function handleVoiceToggle() {
     {inningsSummaries.map((item) => (
       <div
         key={item.id}
-        className="bg-slate-800 rounded-xl p-5 border border-slate-700"
+className="min-w-0 rounded-xl border border-slate-700 bg-slate-800 p-3 sm:p-5"
       >
         <div className="flex justify-between items-center flex-wrap gap-2">
           <h3 className="text-lg font-bold text-purple-300">
@@ -1131,7 +1397,7 @@ function handleVoiceToggle() {
           </span>
         </div>
 
-        <p className="text-3xl font-bold mt-4">
+      <p className="mt-4 text-2xl font-bold sm:text-3xl">
           {item.totalRuns}/{item.wickets}
         </p>
 
@@ -1160,7 +1426,7 @@ function handleVoiceToggle() {
             {item.keyMoments.map((moment, index) => (
               <li
                 key={index}
-                className="flex gap-3 text-sm text-slate-300"
+              className="flex min-w-0 gap-2 text-sm text-slate-300 sm:gap-3"
               >
                 <span className="text-purple-400">●</span>
                 {moment}
@@ -1174,7 +1440,7 @@ function handleVoiceToggle() {
 </div>
 
 
-        <div className="bg-slate-900 rounded-2xl p-6 mt-6 border border-green-800">
+      <div id="predictions" className="mt-5 scroll-mt-24 rounded-2xl border border-green-800 bg-slate-900 p-4 sm:mt-6 sm:p-6">
           <h2 className="text-2xl font-bold text-green-400">
             Predict the Next Over
           </h2>
@@ -1275,15 +1541,15 @@ function handleVoiceToggle() {
     <h3 className="font-semibold mt-5 mb-3">
       Select your prediction
     </h3>
-
-    <div className="grid grid-cols-3 gap-3">
+<div className="grid grid-cols-3 gap-2 sm:gap-3">
+    
       {(["0-5", "6-10", "11+"] as PredictionBucket[]).map(
         (bucket) => (
           <button
             key={bucket}
             onClick={() => setSelectedBucket(bucket)}
             disabled={!canPredict || submitting}
-            className={`rounded-xl p-4 font-bold border ${
+   className={`rounded-xl p-3 text-sm font-bold border sm:p-4 sm:text-base ${
               selectedBucket === bucket
                 ? "bg-green-600 border-green-400"
                 : "bg-slate-800 border-slate-700 hover:border-green-500"
@@ -1324,57 +1590,98 @@ function handleVoiceToggle() {
           )}
         </div>
 
-        <div className="bg-slate-900 rounded-2xl p-6 mt-6 border border-slate-800">
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <h2 className="text-2xl font-bold text-green-400">
-                Live Leaderboard
-              </h2>
+       <div id="leaderboard" className="relative mt-6 scroll-mt-24 overflow-hidden rounded-2xl border border-yellow-500/20 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950 p-3 shadow-xl sm:p-6">
+  <div className="mb-6 flex items-center justify-between">
+    <div>
+      <h2 className="text-2xl font-extrabold text-yellow-400">
+        🏆 Live Leaderboard
+      </h2>
+      <p className="mt-1 text-sm text-slate-400">
+        Top prediction players
+      </p>
+    </div>
+    <span className="rounded-full border border-green-500/30 bg-green-500/10 px-3 py-2 text-xs font-bold text-green-400">
+      ● LIVE
+    </span>
+  </div>
 
-              <p className="text-slate-400 text-sm mt-1">
-                Top prediction players
-              </p>
+  {leaderboardLoading ? (
+    <p className="text-slate-400">Loading leaderboard...</p>
+  ) : leaderboard.length === 0 ? (
+    <p className="text-slate-400">
+      No players have scored points yet.
+    </p>
+  ) : (
+    <div className="space-y-3">
+      {[...leaderboard]
+        .sort((a, b) => b.points - a.points)
+        .map((player, index) => {
+          const colors = [
+            "from-yellow-300 to-amber-600 text-black",
+            "from-slate-300 to-slate-500 text-black",
+            "from-orange-400 to-orange-700 text-white",
+          ];
+
+          const initials = player.name
+            .split(" ")
+            .map((part) => part[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase();
+
+          return (
+            <div
+              key={`${player.name}-${index}`}
+              className={`flex items-center justify-between gap-3 rounded-xl border p-4 transition-all hover:scale-[1.01] ${
+                index < 3
+                  ? "border-yellow-500/20 bg-slate-800/90"
+                  : "border-slate-700 bg-slate-800/60"
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="w-8 shrink-0 text-center text-lg font-extrabold text-slate-400">
+                  #{index + 1}
+                </span>
+
+                <div
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-extrabold shadow-lg ${
+                    colors[index] || "from-blue-500 to-indigo-700 text-white"
+                  }`}
+                >
+                  {initials}
+                </div>
+
+                <div className="min-w-0">
+                  <p className="truncate font-bold text-white">
+                    {player.name}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {index === 0
+                      ? "Champion"
+                      : index === 1
+                      ? "Runner-up"
+                      : index === 2
+                      ? "Third place"
+                      : "Top predictor"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="shrink-0 text-right">
+                <p className="text-xl font-extrabold text-green-400">
+                  {player.points}
+                </p>
+                <p className="text-xs text-slate-400">POINTS</p>
+              </div>
             </div>
+          );
+        })}
+    </div>
+  )}
+</div>
 
-            <span className="text-xs text-green-400">● LIVE</span>
-          </div>
-
-          {leaderboardLoading ? (
-            <p className="text-slate-400">Loading leaderboard...</p>
-          ) : leaderboard.length === 0 ? (
-            <p className="text-slate-400">
-              No players have scored points yet.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {[...leaderboard]
-                .sort((a, b) => b.points - a.points)
-                .map((player, index) => (
-                  <div
-                    key={`${player.name}-${index}`}
-                    className="flex justify-between items-center bg-slate-800 p-4 rounded-xl"
-                  >
-                    <div className="flex items-center gap-4">
-                      <span className="text-xl font-bold text-yellow-400">
-                        #{index + 1}
-                      </span>
-
-                      <span className="font-semibold">
-                        {player.name}
-                      </span>
-                    </div>
-
-                    <span className="font-bold text-green-400">
-                      {player.points} pts
-                    </span>
-                  </div>
-                ))}
-            </div>
-          )}
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-5 mt-6">
-          <div className="bg-slate-900 border border-green-800 rounded-xl p-6">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:mt-6 sm:gap-5 md:grid-cols-2">
+          <div className="min-w-0 rounded-xl border border-green-800 bg-slate-900 p-4 sm:p-6">
   <div className="flex justify-between items-center">
     <h3 className="font-bold text-xl text-green-400">
       AI Match Assistant

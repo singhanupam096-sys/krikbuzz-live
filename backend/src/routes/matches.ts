@@ -18,11 +18,11 @@ router.get("/", async (_req, res) => {
         status: "LIVE",
       },
     });
+if (started.count > 0) {
+  console.log("First visitor detected. Starting demo match.");
+}
 
-    if (started.count > 0) {
-      console.log("First visitor detected. Starting demo match.");
-      startSimulator();
-    }
+startSimulator();
 
     const matches = await prisma.match.findMany({
       orderBy: {

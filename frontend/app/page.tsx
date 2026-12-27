@@ -306,6 +306,10 @@ const currentWinProbability =
 
         socket.onmessage = (event) => {
           const data = JSON.parse(event.data);
+          if (data.type === "match_reset") {
+  window.location.reload();
+  return;
+}
 
           if (data.type === "ball") {
             setBalls((previous) => {

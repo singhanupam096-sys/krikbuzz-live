@@ -180,3 +180,16 @@ export function broadcastChat(message: ChatMessagePayload) {
     );
   }
 }
+export function broadcastMatchReset(matchId: string) {
+  for (const [socket, state] of clients.entries()) {
+    if (state.matchId !== matchId) continue;
+    if (socket.readyState !== WebSocket.OPEN) continue;
+
+    socket.send(
+      JSON.stringify({
+        type: "match_reset",
+        matchId,
+      })
+    );
+  }
+}

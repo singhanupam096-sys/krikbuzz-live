@@ -158,7 +158,21 @@ Rules:
       result = generateFallbackSummary();
       console.log(`Fallback innings summary generated | Innings ${innings}`);
     }
+const currentBalls = await prisma.ball.findMany({
+  where: { matchId, innings },
+  orderBy: { seq: "asc" },
+  select: { id: true },
+});
 
+if (
+  currentBalls.length !== balls.length ||
+  currentBalls[0]?.id !== balls[0]?.id ||
+  currentBalls[currentBalls.length - 1]?.id !==
+    balls[balls.length - 1]?.id
+) {
+  console.log("Skipping outdated innings summary.");
+  return;
+}
     const savedSummary = await prisma.inningsSummary.upsert({
       where: {
         matchId_innings: { matchId, innings },

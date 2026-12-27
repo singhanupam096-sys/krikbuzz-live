@@ -1,4 +1,4 @@
-
+import { broadcastMatchReset } from "./websocket";
 import { PrismaClient } from "@prisma/client";
 import { scoreCompletedOver } from "./predictionScoring";
 import { broadcastBall } from "./websocket";
@@ -13,6 +13,44 @@ const MAX_OVERS = 20;
 const MAX_WICKETS = 10;
 
 let isGenerating = false;
+let restartTimeout: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleMatchRestart() {
+  if (restartTimeout) return;
+
+  console.log("Next match will start in 30 seconds.");
+
+  restartTimeout = setTimeout(async () => {
+    try {
+      await prisma.$transaction([
+        prisma.ball.deleteMany({
+          where: { matchId: MATCH_ID },
+        }),
+        prisma.commentary.deleteMany({
+          where: { matchId: MATCH_ID },
+        }),
+        prisma.inningsSummary.deleteMany({
+          where: { matchId: MATCH_ID },
+        }),
+        prisma.prediction.deleteMany({
+          where: { matchId: MATCH_ID },
+        }),
+        prisma.match.update({
+          where: { id: MATCH_ID },
+          data: { status: "UPCOMING" },
+        }),
+      ]);
+
+      console.log("Old match data cleared. Fresh match is ready.");
+
+      broadcastMatchReset(MATCH_ID);
+    } catch (error) {
+      console.error("Automatic match restart failed:", error);
+    } finally {
+      restartTimeout = null;
+    }
+  }, 30000);
+}
 
 function generateDelivery() {
   const outcomes = [0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 6];
@@ -96,6 +134,7 @@ async function generateBall() {
       });
 
       console.log("Match completed!");
+      scheduleMatchRestart();
       return;
     }
 
@@ -178,6 +217,7 @@ void generateAICommentary(ball);
     });
 
     console.log("T20 match completed!");
+    scheduleMatchRestart();
   }
 }
   } catch (error) {

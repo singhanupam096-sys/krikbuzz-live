@@ -1168,7 +1168,7 @@ function handleVoiceToggle() {
       The timeline will appear when the first ball is bowled.
     </p>
   ) : (
-    <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-800">
+    <div className="flex w-full gap-3 overflow-x-auto overflow-y-hidden pb-3 snap-x snap-mandatory">
       {overTimeline.map((overBalls) => {
         const overRuns = overBalls.reduce(
           (sum, ball) => sum + ball.runs,
